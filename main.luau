@@ -6,8 +6,8 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 
 local Window = Fluent:CreateWindow({
-    Title = "My Custom Hub",
-    SubTitle = "Movement v1.2",
+    Title = "Thom Hub",
+    SubTitle = "v0.1",
     TabWidth = 150,
     Size = UDim2.fromOffset(550, 420),
     Acrylic = false,
