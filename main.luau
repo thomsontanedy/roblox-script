@@ -1,4 +1,5 @@
-local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
+local Rayfield = loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -8,22 +9,24 @@ local VirtualUser = game:GetService("VirtualUser")
 
 local player = Players.LocalPlayer
 
-local Window = Fluent:CreateWindow({
-    Title = "Thom Hub",
-    SubTitle = "v0.1",
-    TabWidth = 150,
-    Size = UDim2.fromOffset(550, 420),
-    Acrylic = false,
-    Theme = "Dark",
-    MinimizeKey = Enum.KeyCode.LeftControl
+local Window = Rayfield:CreateWindow({
+    Name = "Thom Hub",
+    Icon = 0,
+    LoadingTitle = "Thom Hub",
+    LoadingSubtitle = "v0.1 • Clean Minimalist",
+    Theme = "Default",
+    DisableRayfieldPrompts = true,
+    DisableBuildWarnings = true,
+    ConfigurationSaving = {
+        Enabled = false
+    },
+    KeySystem = false
 })
 
-local Tabs = {
-    Player = Window:AddTab({ Title = "Player", Icon = "user" }),
-    Misc = Window:AddTab({ Title = "Misc", Icon = "settings" })
-}
+local PlayerTab = Window:CreateTab("Player", 4483362458)
+local MiscTab = Window:CreateTab("Misc", 4483362458)
 
--- State Player
+-- State
 local targetSpeed = 16
 local targetJump = 50
 local keepSpeed = true
@@ -69,99 +72,103 @@ local function restoreCollisions()
 end
 
 -- === TAB PLAYER ===
-Tabs.Player:AddSlider("SpeedSlider", {
-    Title = "Walk Speed",
-    Description = "Atur kecepatan jalan (16 = normal)",
-    Default = 16,
-    Min = 16,
-    Max = 150,
-    Rounding = 0,
+PlayerTab:CreateSection("Movement")
+
+PlayerTab:CreateSlider({
+    Name = "Walk Speed",
+    Range = {16, 150},
+    Increment = 1,
+    Suffix = " spd",
+    CurrentValue = 16,
+    Flag = "WalkSpeedSlider",
     Callback = function(Value)
         targetSpeed = tonumber(Value) or 16
         applyAll()
     end
 })
 
-Tabs.Player:AddToggle("KeepSpeedToggle", {
-    Title = "Lock Speed",
-    Description = "Paksa WalkSpeed tetap sesuai slider",
-    Default = true,
-    Callback = function(state)
-        keepSpeed = state
+PlayerTab:CreateToggle({
+    Name = "Lock Speed",
+    CurrentValue = true,
+    Flag = "LockSpeedToggle",
+    Callback = function(Value)
+        keepSpeed = Value
     end
 })
 
-Tabs.Player:AddSlider("JumpSlider", {
-    Title = "Jump Power",
-    Description = "Atur kekuatan lompat (50 = normal)",
-    Default = 50,
-    Min = 50,
-    Max = 180,
-    Rounding = 0,
+PlayerTab:CreateSlider({
+    Name = "Jump Power",
+    Range = {50, 180},
+    Increment = 1,
+    Suffix = " jpr",
+    CurrentValue = 50,
+    Flag = "JumpPowerSlider",
     Callback = function(Value)
         targetJump = tonumber(Value) or 50
         applyAll()
     end
 })
 
-Tabs.Player:AddToggle("InfJumpToggle", {
-    Title = "Infinite Jump",
-    Description = "Lompat berulang di udara",
-    Default = false,
-    Callback = function(state)
-        infJumpEnabled = state
+PlayerTab:CreateSection("Abilities")
+
+PlayerTab:CreateToggle({
+    Name = "Infinite Jump",
+    CurrentValue = false,
+    Flag = "InfJumpToggle",
+    Callback = function(Value)
+        infJumpEnabled = Value
     end
 })
 
-Tabs.Player:AddToggle("NoclipToggle", {
-    Title = "Noclip",
-    Description = "Tembus tembok dan objek di sekitar",
-    Default = false,
-    Callback = function(state)
-        noclipEnabled = state
-        if not state then
+PlayerTab:CreateToggle({
+    Name = "Noclip",
+    CurrentValue = false,
+    Flag = "NoclipToggle",
+    Callback = function(Value)
+        noclipEnabled = Value
+        if not Value then
             restoreCollisions()
         end
     end
 })
 
-Tabs.Player:AddButton({
-    Title = "Reset Default",
-    Description = "Kembalikan speed ke 16, jump ke 50, dan matikan noclip",
+PlayerTab:CreateButton({
+    Name = "Reset Default",
     Callback = function()
         targetSpeed = 16
         targetJump = 50
         noclipEnabled = false
         restoreCollisions()
         applyAll()
-        Fluent:Notify({
+        Rayfield:Notify({
             Title = "Thom Hub",
-            Content = "Pengaturan player dikembalikan ke default.",
+            Content = "Pengaturan player kembali ke default.",
             Duration = 3
         })
     end
 })
 
 -- === TAB MISC ===
-Tabs.Misc:AddToggle("AntiAfkToggle", {
-    Title = "Anti-AFK",
-    Description = "Cegah kick otomatis saat idle",
-    Default = false,
-    Callback = function(state)
-        antiAfkEnabled = state
-        Fluent:Notify({
+MiscTab:CreateSection("Session & Utility")
+
+MiscTab:CreateToggle({
+    Name = "Anti-AFK",
+    CurrentValue = false,
+    Flag = "AntiAfkToggle",
+    Callback = function(Value)
+        antiAfkEnabled = Value
+        Rayfield:Notify({
             Title = "Anti-AFK",
-            Content = state and "Anti-AFK aktif." or "Anti-AFK nonaktif.",
+            Content = Value and "Anti-AFK aktif." or "Anti-AFK nonaktif.",
             Duration = 2.5
         })
     end
 })
 
-Tabs.Misc:AddButton({
-    Title = "Server Hop",
-    Description = "Pindah ke server publik lain di game ini",
+MiscTab:CreateButton({
+    Name = "Server Hop",
     Callback = function()
-        Fluent:Notify({
+        Rayfield:Notify({
             Title = "Server Hop",
             Content = "Mencari server lain...",
             Duration = 3
@@ -187,14 +194,13 @@ Tabs.Misc:AddButton({
             end
         end
 
-        -- Fallback jika API server list tidak mengembalikan kandidat baru
         pcall(function()
             TeleportService:Teleport(game.PlaceId, player)
         end)
     end
 })
 
--- Loop Stepped untuk Noclip dan Heartbeat untuk Lock Speed
+-- Loops & Events
 RunService.Stepped:Connect(function()
     if noclipEnabled and player.Character then
         for _, obj in ipairs(player.Character:GetDescendants()) do
@@ -217,7 +223,6 @@ RunService.Heartbeat:Connect(function()
     end
 end)
 
--- Infinite Jump handler
 UserInputService.JumpRequest:Connect(function()
     if not infJumpEnabled then return end
     local now = os.clock()
@@ -235,7 +240,6 @@ UserInputService.JumpRequest:Connect(function()
     end
 end)
 
--- Anti-AFK handler
 player.Idled:Connect(function()
     if antiAfkEnabled then
         pcall(function()
@@ -245,12 +249,9 @@ player.Idled:Connect(function()
     end
 end)
 
--- Reset tabel collision & terapkan ulang movement saat respawn
 player.CharacterAdded:Connect(function(char)
     table.clear(savedCollisions)
     char:WaitForChild("Humanoid")
     task.wait(0.25)
     applyAll()
 end)
-
-Window:SelectTab(1)
