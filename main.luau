@@ -48,6 +48,25 @@ local function getCharParts()
     return hum, root
 end
 
+local function setWalkSpeedSafe(hum, speed)
+    if not hum or not hum.Parent then return end
+    local numSpeed = tonumber(speed)
+    if not numSpeed then return end
+
+    pcall(function()
+        hum.WalkSpeed = numSpeed
+    end)
+end
+
+local function applyWalkSpeed(speedValue)
+    local numSpeed = tonumber(speedValue)
+    if not numSpeed then return end
+    targetSpeed = numSpeed
+
+    local hum = select(1, getCharParts())
+    setWalkSpeedSafe(hum, targetSpeed)
+end
+
 local function applyJump(hum)
     if not hum then return end
     pcall(function()
@@ -62,7 +81,7 @@ end
 local function applyAll()
     local hum = select(1, getCharParts())
     if not hum then return end
-    hum.WalkSpeed = targetSpeed
+    setWalkSpeedSafe(hum, targetSpeed)
     applyJump(hum)
 end
 
@@ -76,7 +95,7 @@ local function restoreCollisions()
 end
 
 -- === TAB PLAYER ===
-Tabs.Player:AddSlider("SpeedSlider", {
+local SpeedSlider = Tabs.Player:AddSlider("SpeedSlider", {
     Title = "Walk Speed",
     Description = "Atur kecepatan jalan (16 = normal)",
     Default = 16,
@@ -84,10 +103,15 @@ Tabs.Player:AddSlider("SpeedSlider", {
     Max = 150,
     Rounding = 0,
     Callback = function(Value)
-        targetSpeed = tonumber(Value) or 16
-        applyAll()
+        applyWalkSpeed(Value)
     end
 })
+
+if SpeedSlider and SpeedSlider.OnChanged then
+    SpeedSlider:OnChanged(function(Value)
+        applyWalkSpeed(Value)
+    end)
+end
 
 Tabs.Player:AddToggle("KeepSpeedToggle", {
     Title = "Lock Speed",
@@ -140,6 +164,11 @@ Tabs.Player:AddButton({
         targetJump = 50
         noclipEnabled = false
         restoreCollisions()
+        if SpeedSlider and SpeedSlider.SetValue then
+            pcall(function()
+                SpeedSlider:SetValue(16)
+            end)
+        end
         applyAll()
         Fluent:Notify({
             Title = "Thom Hub",
@@ -215,10 +244,14 @@ RunService.Stepped:Connect(function()
 end)
 
 RunService.Heartbeat:Connect(function()
-    if keepSpeed then
-        local hum = select(1, getCharParts())
-        if hum and hum.WalkSpeed ~= targetSpeed then
-            hum.WalkSpeed = targetSpeed
+    if not keepSpeed then return end
+    local hum = select(1, getCharParts())
+    if hum and hum.Parent then
+        local ok, currentSpeed = pcall(function()
+            return hum.WalkSpeed
+        end)
+        if ok and currentSpeed ~= targetSpeed then
+            setWalkSpeedSafe(hum, targetSpeed)
         end
     end
 end)
@@ -246,7 +279,6 @@ player.Idled:Connect(function()
     end
 end)
 
--- Jalankan sekali saat load agar hook VirtualUser langsung siap
 task.spawn(function()
     task.wait(0.5)
     if antiAfkEnabled then
